@@ -142,7 +142,7 @@ h3.sh-h { font-size: 10.5pt; margin: 7mm 0 2mm; }
 
       <div id="sysBox" class="seg" role="group" aria-label="System przesuwki">
         <button type="button" data-sys="s8">Standard 8 mm · zakładka 67</button>
-        <button type="button" data-sys="h10">Premium 10 mm</button>
+        <button type="button" data-sys="h10">Premium 10 mm · zakładka 20</button>
       </div>
 
       <div id="slideFields" class="fields">
@@ -286,7 +286,7 @@ var CLIENT = true;
 //  Okno szczytowe / ścianka (futryna okna): szyba = rama − 66,3; dzielone na n (okno 1–2, ścianka 1–4): (rama − 66,3 − 37·(n−1))/n
 //                  skos: wysoka strona − 33,15·tg, niska + 33,15·tg (szyba cofnięta w ramie), do pełnego mm
 //  Części 8 mm: wózki 2/skrzydło, zabieraki czarne 2·N, trzpienie N−1, szczotka (tory·2·(S+100) + 4·(W+100))·1,1, rekin (silikon) N−1, blachowkręty 24 / kpl
-//  Części Holder: wózki 2/skrzydło, szczotka 2·N·S + 4·W, zabierak typu Holder – ilość do ustalenia
+//  Części Premium 10 mm: wózki 2/skrzydło, szczotka 2·N·S + 4·W, zabierak Premium – ilość do ustalenia
 var SYS = { s8: { lap: 67, wings: [2,3,4,5,6] }, h10: { lap: 20, wings: [2,3,4,5,6,8] } };
 var OPT552 = null;
 var ORDER = ["ZADASZENIE", "OKNO SZCZYTOWE", "FIX", "ŚCIANKA STAŁA", "PRZESUWKA"];
@@ -348,7 +348,7 @@ function partsFor(src) {
     out.push({ name: "Uszczelka silikonowa „rekin”", qty: (N - 1) * sets, unit: "szt." });
     out.push({ name: "Blachowkręty", qty: 24 * sets, unit: "szt." });
   } else {
-    out.push({ name: "Zabierak Holder", qty: null, unit: "do ustalenia" });
+    out.push({ name: "Zabierak Premium", qty: null, unit: "do ustalenia" });
     out.push({ name: "Uszczelka szczotkowa", qty: (2 * N * S + (src.corner ? 2 : 4) * W) / 1000 * q, unit: "mb" });
   }
   return out;
