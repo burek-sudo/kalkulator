@@ -461,7 +461,7 @@ function drawWings(s, r) {
     return '<path d="M' + f1(x1) + " " + f1(y) + "H" + f1(x2) + "M" + f1(x1) + " " + f1(y - 4) + "V" + f1(y + 4) + "M" + f1(x2) + " " + f1(y - 4) + "V" + f1(y + 4) + '" stroke="var(--muted)" stroke-width="1" fill="none"/>' +
       txt((x1 + x2) / 2, below ? y + 13 : y - 5, t);
   }
-  var trackGap = 7, tTop = oy + fh + 80, tH = (N - 1) * trackGap, H = tTop + tH + 44;
+  var trackGap = 7, tTop = oy + fh + 80, tH = (N - 1) * trackGap, sTop = tTop + tH + 42, H = sTop + 166;
   var g = '<svg class="wings" viewBox="0 0 ' + VW + " " + f1(H) + '" role="img" aria-label="Schemat skrzydeł z wymiarami i rzutem z góry">';
   // widok z przodu
   g += '<rect x="' + f1(ox) + '" y="' + oy + '" width="' + f1(fw) + '" height="' + f1(fh) + '" fill="none" stroke="var(--frame)" stroke-width="3"/>';
@@ -491,7 +491,25 @@ function drawWings(s, r) {
     var ty = tTop + p.k * trackGap;
     g += '<path d="M' + f1(p.x) + " " + f1(ty) + "H" + f1(p.x + gw) + '" stroke="var(--glass-edge)" stroke-width="3.5" stroke-linecap="butt"/>';
   });
-  g += txt(VW / 2, tTop + tH + 30, "rama " + s.S + " × " + s.W + " · " + N + (sides > 1 ? " + " + N : "") + " skrzydeł · zakładka " + lap + " mm", "middle", { size: 13 });
+  // przekrój z boku: szyna górna, szkło, profil dolny skrzydła na wózku, szyna dolna z torami
+  var pitch = 26, secW = N * pitch + 16, sx0 = (VW - (secW + 140)) / 2, rY = sTop + 12;
+  var gTop = rY + 6, gBot = rY + 12 + 60, lx = sx0 + secW + 10;
+  g += txt(sx0, sTop, "Przekrój z boku · skrzydła na szynie dolnej", "start");
+  g += '<rect x="' + f1(sx0) + '" y="' + f1(rY) + '" width="' + secW + '" height="12" fill="var(--frame)"/>';
+  for (t = 0; t < N; t++) {
+    var cx = sx0 + 8 + pitch / 2 + t * pitch;
+    g += '<rect x="' + f1(cx - 3) + '" y="' + f1(rY + 4) + '" width="6" height="8" fill="var(--panel)"/>' +
+      '<rect x="' + f1(cx - 1.5) + '" y="' + f1(gTop) + '" width="3" height="' + f1(gBot + 4 - gTop) + '" fill="var(--glass)" stroke="var(--glass-edge)" stroke-width="1"/>' +
+      '<rect x="' + f1(cx - 7) + '" y="' + f1(gBot - 8) + '" width="14" height="18" rx="1.5" fill="var(--row)" stroke="var(--frame)" stroke-width="1.4"/>' +
+      '<circle cx="' + f1(cx) + '" cy="' + f1(gBot + 14) + '" r="4" fill="var(--muted)"/>' +
+      '<rect x="' + f1(cx - 1.5) + '" y="' + f1(gBot + 18) + '" width="3" height="5" fill="var(--frame)"/>' +
+      txt(cx, gBot + 46, String(t + 1), "middle", { size: 10 });
+  }
+  g += '<rect x="' + f1(sx0) + '" y="' + f1(gBot + 23) + '" width="' + secW + '" height="9" fill="var(--frame)"/>';
+  g += txt(lx, rY + 9, "szyna górna", "start") + txt(lx, (gTop + gBot) / 2, "szkło skrzydła", "start") +
+    txt(lx, gBot + 4, "profil dolny skrzydła", "start") + txt(lx, gBot + 17, "wózek", "start") + txt(lx, gBot + 31, "szyna dolna", "start");
+  g += txt(sx0, gBot + 46, "zewn.", "end", { extra: ' dx="-4"' }) + txt(sx0 + secW, gBot + 46, "wewn.", "start", { extra: ' dx="4"' });
+  g += txt(VW / 2, sTop + 158, "rama " + s.S + " × " + s.W + " · " + N + (sides > 1 ? " + " + N : "") + " skrzydeł · zakładka " + lap + " mm", "middle", { size: 13 });
   g += "</svg>";
   return g;
 }
