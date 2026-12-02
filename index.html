@@ -461,12 +461,17 @@ function drawWings(s, r) {
     return '<path d="M' + f1(x1) + " " + f1(y) + "H" + f1(x2) + "M" + f1(x1) + " " + f1(y - 4) + "V" + f1(y + 4) + "M" + f1(x2) + " " + f1(y - 4) + "V" + f1(y + 4) + '" stroke="var(--muted)" stroke-width="1" fill="none"/>' +
       txt((x1 + x2) / 2, below ? y + 13 : y - 5, t);
   }
-  var trackGap = 7, tTop = oy + fh + 80, tH = (N - 1) * trackGap, sTop = tTop + tH + 42, H = sTop + 166;
+  var trackGap = 7, tTop = oy + fh + 80, tH = (N - 1) * trackGap, capY = tTop + tH + 36, H = capY + 12;
   var g = '<svg class="wings" viewBox="0 0 ' + VW + " " + f1(H) + '" role="img" aria-label="Schemat skrzydeł z wymiarami i rzutem z góry">';
   // widok z przodu
   g += '<rect x="' + f1(ox) + '" y="' + oy + '" width="' + f1(fw) + '" height="' + f1(fh) + '" fill="none" stroke="var(--frame)" stroke-width="3"/>';
   pan.forEach(function (p) {
     g += '<rect x="' + f1(p.x) + '" y="' + f1(gy + 4) + '" width="' + f1(gw) + '" height="' + f1(Math.max(4, gh - 8)) + '" fill="var(--glass)" stroke="var(--glass-edge)" stroke-width="1.2"/>';
+  });
+  // dolny profil skrzydła (szkło siedzi w nim): ~46 mm widoczne nad kieszenią, min. 5 px
+  var pH = Math.max(7, 46 * sc), pBot = gy + 4 + Math.max(4, gh - 8);
+  pan.forEach(function (p) {
+    g += '<rect x="' + f1(p.x) + '" y="' + f1(pBot - pH) + '" width="' + f1(gw) + '" height="' + f1(pH + 2) + '" rx="1" fill="var(--frame)" stroke="var(--panel)" stroke-width="1.2"/>';
   });
   // wymiary: rama u góry, szyba i zakładka pod spodem, wysokość szyby z prawej
   g += hdim(ox, ox + fw, oy - 10, "rama " + s.S);
@@ -491,29 +496,7 @@ function drawWings(s, r) {
     var ty = tTop + p.k * trackGap;
     g += '<path d="M' + f1(p.x) + " " + f1(ty) + "H" + f1(p.x + gw) + '" stroke="var(--glass-edge)" stroke-width="3.5" stroke-linecap="butt"/>';
   });
-  // przekrój z boku: szyna górna, szkło, profil dolny skrzydła na wózku, szyna dolna z torami
-  var pitch = 26, secW = N * pitch + 16, sx0 = (VW - secW) / 2, rY = sTop + 12;
-  var gTop = rY + 6, gBot = rY + 12 + 60, lx = sx0 + secW + 10;
-  g += txt(VW / 2, sTop, "Przekrój z boku", "middle");
-  g += '<rect x="' + f1(sx0) + '" y="' + f1(rY) + '" width="' + secW + '" height="12" fill="var(--frame)"/>';
-  for (t = 0; t < N; t++) {
-    var cx = sx0 + 8 + pitch / 2 + t * pitch;
-    // profil dolny skrzydła wg obrysu EXL-39.778: 65,7 mm = kieszeń na szkło 20 + środek 12,7 + nóżki 33
-    var pT = gBot - 18, pw = 'fill="var(--frame)"';
-    g += '<rect x="' + f1(cx - 3) + '" y="' + f1(rY + 4) + '" width="6" height="8" fill="var(--panel)"/>' +
-      '<rect x="' + f1(cx - 1.5) + '" y="' + f1(gTop) + '" width="3" height="' + f1(pT + 11 - gTop) + '" fill="var(--glass)" stroke="var(--glass-edge)" stroke-width="1"/>' +
-      '<rect x="' + f1(cx - 5) + '" y="' + f1(pT) + '" width="2.4" height="12" ' + pw + '/>' +
-      '<rect x="' + f1(cx + 2.6) + '" y="' + f1(pT) + '" width="2.4" height="12" ' + pw + '/>' +
-      '<rect x="' + f1(cx - 5) + '" y="' + f1(pT + 12) + '" width="10" height="7" ' + pw + '/>' +
-      '<rect x="' + f1(cx - 5) + '" y="' + f1(pT + 19) + '" width="1.6" height="19" ' + pw + '/>' +
-      '<rect x="' + f1(cx + 3.4) + '" y="' + f1(pT + 19) + '" width="1.6" height="19" ' + pw + '/>' +
-      '<circle cx="' + f1(cx) + '" cy="' + f1(gBot + 12) + '" r="3.4" fill="var(--muted)"/>' +
-      '<rect x="' + f1(cx - 1.5) + '" y="' + f1(gBot + 15.4) + '" width="3" height="7.6" fill="var(--frame)"/>' +
-      txt(cx, gBot + 46, String(t + 1), "middle", { size: 10 });
-  }
-  g += '<rect x="' + f1(sx0) + '" y="' + f1(gBot + 23) + '" width="' + secW + '" height="9" fill="var(--frame)"/>';
-  g += txt(sx0, gBot + 46, "zewn.", "end", { extra: ' dx="-4"' }) + txt(sx0 + secW, gBot + 46, "wewn.", "start", { extra: ' dx="4"' });
-  g += txt(VW / 2, sTop + 158, "rama " + s.S + " × " + s.W + " · " + N + (sides > 1 ? " + " + N : "") + " skrzydeł · zakładka " + lap + " mm", "middle", { size: 13 });
+  g += txt(VW / 2, capY, "rama " + s.S + " × " + s.W + " · " + N + (sides > 1 ? " + " + N : "") + " skrzydeł · zakładka " + lap + " mm", "middle", { size: 13 });
   g += "</svg>";
   return g;
 }
