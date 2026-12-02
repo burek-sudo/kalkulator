@@ -163,10 +163,8 @@ h3.sh-h { font-size: 10.5pt; margin: 7mm 0 2mm; }
       </div>
       <div class="inline" id="slideOpts">
         <label id="optCascade"><input type="checkbox" id="fCascade"> Kaskada (otwierana na 2 strony)</label>
-        <label><input type="checkbox" id="fCorner"> Narożnik – szyba do szyby (1 profil ramowy)</label>
-        <label id="optStart">Listwy startowe
-          <select id="fStart"><option value="0">są obie</option><option value="1">brak jednej (+9 mm)</option><option value="2">brak obu (+18 mm)</option></select>
-        </label>
+        <!-- narożnik i listwy startowe usunięte 02.12 (Marcin) — pola zostają ukryte, żeby stare zapisy się wczytały -->
+        <input type="checkbox" id="fCorner" hidden><select id="fStart" hidden><option value="0">0</option></select>
       </div>
 
       <div class="fields two">
@@ -282,7 +280,8 @@ var CLIENT = true;
 // Wzory Salgat (kalkulatory/opis.md, cenniki/profile.md, rysunki MesMaster):
 //  Przesuwka 8 mm: szer. = (S − 84,8)/N + 67·(N−1)/N + 2 → w dół do mm; wys. = W − 89
 //                  kaskada: S_pół = S/2, szer. = (S_pół − 42,4)/N + 67·(N−1)/N + 2
-//  Premium 10 mm (dawniej Holder): szer. = (S − 84,8 + 20·(N−1)) / N → do mm; wys. = W − 89; brak listwy startowej +9 / +18 mm
+//  Premium 10 mm (dawniej Holder): szer. = (S − 84,8 + 20·(N−1)) / N → do mm; wys. = W − 89
+//                  kaskada: (S/2 − 42,4 + 20·(N−1)) / N (w środku bez startówki i profilu U)
 //  Okno szczytowe / ścianka (futryna okna): szyba = rama − 66,3; dzielone na n (okno 1–2, ścianka 1–4): (rama − 66,3 − 37·(n−1))/n
 //                  skos: wysoka strona − 33,15·tg, niska + 33,15·tg (szyba cofnięta w ramie), do pełnego mm
 //  Części 8 mm: wózki 2/skrzydło, zabieraki czarne 2·N, trzpienie N−1, szczotka (tory·2·(S+100) + 4·(W+100))·1,1, rekin (silikon) N−1, blachowkręty 24 / kpl
@@ -325,9 +324,14 @@ function slideCalc(sys, S, W, N, q, cascade, start) {
     }
     w = Math.floor(raw + 1e-9);
   } else {
-    var add = start == 1 ? 9 : start == 2 ? 18 : 0;
-    raw = (S + add - 84.8 + 20 * (N - 1)) / N;
-    txt = "(" + S + (add ? " + " + add : "") + " − 84,8 + 20·" + (N-1) + ") / " + N + " = " + fmt(raw,2);
+    if (cascade) {
+      // kaskada Premium: każda połowa liczona jak 8 mm — w środku nie ma startówki ani profilu U, odejmuję połowę z 84,8
+      var half10 = S / 2; raw = (half10 - 42.4 + 20 * (N - 1)) / N; pcs = N * 2 * q;
+      txt = "(" + fmt(half10,1) + " − 42,4 + 20·" + (N-1) + ") / " + N + " = " + fmt(raw,2);
+    } else {
+      raw = (S - 84.8 + 20 * (N - 1)) / N;
+      txt = "(" + S + " − 84,8 + 20·" + (N-1) + ") / " + N + " = " + fmt(raw,2);
+    }
     w = Math.round(raw);
   }
   var h = Math.round(W - 89);
@@ -370,7 +374,7 @@ function currentItem() {
   var place = $("fPlace").value.trim(), glass = $("fGlass").value.trim();
   if (form.type === "PRZESUWKA") {
     var S = num("fS"), W = num("fW"), N = parseInt($("fN").value, 10), q = parseInt($("fQ").value, 10) || 1;
-    var cascade = form.sys === "s8" && $("fCascade").checked, start = +$("fStart").value, corner = $("fCorner").checked;
+    var cascade = $("fCascade").checked, start = 0, corner = false;
     var r = slideCalc(form.sys, S, W, N, q, cascade, start);
     if (!r) return null;
     r.note = "PRZESUWKA" + (place ? " " + place : "") + " " + S + " × " + W + ", " +
@@ -415,7 +419,6 @@ function renderForm() {
   document.querySelectorAll("#sysBox button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.sys === form.sys); });
   var slide = form.type === "PRZESUWKA";
   $("sysBox").hidden = !slide; $("slideFields").hidden = !slide; $("slideOpts").hidden = !slide; $("glassFields").hidden = slide;
-  $("optCascade").hidden = form.sys !== "s8"; $("optStart").hidden = form.sys !== "h10";
   var roof = form.type === "ZADASZENIE", direct = roof || $("gDirect").checked;
   $("fixOpts").hidden = slide || roof;
   $("gSplit").disabled = direct;
@@ -435,7 +438,7 @@ function renderForm() {
   var cur = parseInt($("fN").value, 10) || 4;
   $("fN").innerHTML = SYS[form.sys].wings.map(function (n) { return "<option" + (n === cur ? " selected" : "") + ">" + n + "</option>"; }).join("");
   if (SYS[form.sys].wings.indexOf(cur) < 0) $("fN").value = 4;
-  $("lblN").firstChild.nodeValue = (form.sys === "s8" && $("fCascade").checked) ? "Skrzydła na stronę" : "Skrzydła";
+  $("lblN").firstChild.nodeValue = $("fCascade").checked ? "Skrzydła na stronę" : "Skrzydła";
   renderResult();
 }
 
