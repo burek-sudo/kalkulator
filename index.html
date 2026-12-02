@@ -286,7 +286,10 @@ var CLIENT = true;
 //                  skos: wysoka strona − 33,15·tg, niska + 33,15·tg (szyba cofnięta w ramie), do pełnego mm
 //  Części 8 mm: wózki 2/skrzydło, zabieraki czarne 2·N, trzpienie N−1, szczotka (tory·2·(S+100) + 4·(W+100))·1,1, rekin (silikon) N−1, blachowkręty 24 / kpl
 //  Części Premium 10 mm: wózki 2/skrzydło, szczotka 2·N·S + 4·W, zabierak Premium – ilość do ustalenia
-var SYS = { s8: { lap: 67, wings: [2,3,4,5,6] }, h10: { lap: 20, wings: [2,3,4,5,6,8] } };
+var SYS = { s8: { lap: 67 }, h10: { lap: 20 } };
+// szyny 3T / 4T / 5T (oba systemy): bez kaskady 2–3 szyby = 3T, 4 = 4T, 5 = 5T; kaskada 6 = 3T, 8 = 4T, 10 = 5T
+var WINGS = [2, 3, 4, 5], WINGS_CASCADE = [3, 4, 5];
+function tracks(N) { return Math.max(3, N); }
 var OPT552 = null;
 var ORDER = ["ZADASZENIE", "OKNO SZCZYTOWE", "FIX", "ŚCIANKA STAŁA", "PRZESUWKA"];
 var KEY = CLIENT ? "salgat-kalkulator-klient-v1" : "salgat-zamowienie-szkla-v2";
@@ -340,7 +343,7 @@ function slideCalc(sys, S, W, N, q, cascade, start) {
 
 // części na pozycję przesuwki → [{name, qty, unit}]
 function partsFor(src) {
-  if (CLIENT || !src || src.type !== "PRZESUWKA") return []; // wersja dla klientów: bez listy komponentów
+  return []; // 02.12 Marcin: komponentów (wózki, zabieraki, uszczelki…) nie liczymy nigdzie — wyłączone w obu wersjach
   var N = src.N, q = src.q || 1, S = src.S, W = src.W, sets = src.cascade ? 2 * q : q;
   var out = [{ name: "Wózki", qty: N * 2 * sets, unit: "szt." }];
   if (src.sys === "s8") {
@@ -378,7 +381,7 @@ function currentItem() {
     var r = slideCalc(form.sys, S, W, N, q, cascade, start);
     if (!r) return null;
     r.note = "PRZESUWKA" + (place ? " " + place : "") + " " + S + " × " + W + ", " +
-      (cascade ? "kaskada 2 × " + N + " " + wingsWord(N) : N + " " + wingsWord(N)) +
+      (cascade ? "kaskada " + (2 * N) + " skrzydeł (2 × " + N + ")" : N + " " + wingsWord(N)) + ", szyna " + tracks(N) + "T" +
       (q > 1 ? ", " + q + " kpl." : "") + (corner ? ", narożnik" : "") + (form.sys === "h10" && start ? ", brak " + (start == 1 ? "1 listwy startowej" : "listew startowych") : "");
     r.glass = glass; r.type = "PRZESUWKA"; r.sys = form.sys;
     r.src = { type: "PRZESUWKA", sys: form.sys, S: S, W: W, N: N, q: q, cascade: cascade, corner: corner, start: start, place: place, glass: glass };
@@ -436,9 +439,10 @@ function renderForm() {
   $("gH2").placeholder = form.type === "OKNO SZCZYTOWE" ? "skos" : "tylko przy skosie";
   $("lgQ").textContent = +$("gSplit").value > 1 && !direct ? "Ile kompletów" : "Ile sztuk";
   var cur = parseInt($("fN").value, 10) || 4;
-  $("fN").innerHTML = SYS[form.sys].wings.map(function (n) { return "<option" + (n === cur ? " selected" : "") + ">" + n + "</option>"; }).join("");
-  if (SYS[form.sys].wings.indexOf(cur) < 0) $("fN").value = 4;
-  $("lblN").firstChild.nodeValue = $("fCascade").checked ? "Skrzydła na stronę" : "Skrzydła";
+  var casc = $("fCascade").checked, list = casc ? WINGS_CASCADE : WINGS;
+  if (list.indexOf(cur) < 0) cur = casc ? 3 : 4;
+  $("fN").innerHTML = list.map(function (n) { return '<option value="' + n + '"' + (n === cur ? " selected" : "") + ">" + (casc ? 2 * n + " (2 × " + n + ")" : n) + " · szyna " + tracks(n) + "T</option>"; }).join("");
+  $("lblN").firstChild.nodeValue = "Skrzydła";
   renderResult();
 }
 
@@ -483,7 +487,7 @@ function drawWings(s, r) {
     return '<path d="M' + f1(x1) + " " + f1(y) + "H" + f1(x2) + "M" + f1(x1) + " " + f1(y - 4) + "V" + f1(y + 4) + "M" + f1(x2) + " " + f1(y - 4) + "V" + f1(y + 4) + '" stroke="var(--muted)" stroke-width="1" fill="none"/>' +
       txt((x1 + x2) / 2, below ? y + 13 : y - 5, t);
   }
-  var trackGap = 7, tTop = oy + fh + 80, tH = (N - 1) * trackGap, capY = tTop + tH + 36, H = capY + 12;
+  var trackGap = 7, tTop = oy + fh + 80, T = tracks(N), tH = (T - 1) * trackGap, capY = tTop + tH + 36, H = capY + 12;
   var g = '<svg class="wings" viewBox="0 0 ' + VW + " " + f1(H) + '" role="img" aria-label="Schemat skrzydeł z wymiarami i rzutem z góry">';
   // widok z przodu
   g += '<rect x="' + f1(ox) + '" y="' + oy + '" width="' + f1(fw) + '" height="' + f1(fh) + '" fill="none" stroke="var(--frame)" stroke-width="3"/>';
@@ -508,9 +512,9 @@ function drawWings(s, r) {
   g += '<path d="M' + f1(vx) + " " + f1(vy1) + "V" + f1(vy2) + "M" + f1(vx - 4) + " " + f1(vy1) + "H" + f1(vx + 4) + "M" + f1(vx - 4) + " " + f1(vy2) + "H" + f1(vx + 4) + '" stroke="var(--muted)" stroke-width="1" fill="none"/>' +
     txt(vx + 13, (vy1 + vy2) / 2, "szyba " + r.h, "middle", { extra: ' transform="rotate(-90 ' + f1(vx + 13) + " " + f1((vy1 + vy2) / 2) + ')"' });
   // rzut z góry: tory = szyny, skrzydło k jedzie po torze k
-  g += txt(ox, tTop - 16, "Rzut z góry · " + N + " " + (N >= 2 && N <= 4 ? "tory" : "torów") + " (tor 1 od zewnątrz)", "start");
+  g += txt(ox, tTop - 16, "Rzut z góry · szyna " + T + "T (tor 1 od zewnątrz)", "start");
   g += '<rect x="' + f1(ox) + '" y="' + f1(tTop - 6) + '" width="' + f1(fw) + '" height="' + f1(tH + 12) + '" fill="none" stroke="var(--frame)" stroke-width="2"/>';
-  for (var t = 0; t < N; t++) {
+  for (var t = 0; t < T; t++) {
     var ty = tTop + t * trackGap;
     g += '<path d="M' + f1(ox + 2) + " " + f1(ty) + "H" + f1(ox + fw - 2) + '" stroke="var(--line)" stroke-width="1"/>';
   }
@@ -518,7 +522,7 @@ function drawWings(s, r) {
     var ty = tTop + p.k * trackGap;
     g += '<path d="M' + f1(p.x) + " " + f1(ty) + "H" + f1(p.x + gw) + '" stroke="var(--glass-edge)" stroke-width="3.5" stroke-linecap="butt"/>';
   });
-  g += txt(VW / 2, capY, "rama " + s.S + " × " + s.W + " · " + N + (sides > 1 ? " + " + N : "") + " skrzydeł · zakładka " + lap + " mm", "middle", { size: 13 });
+  g += txt(VW / 2, capY, "rama " + s.S + " × " + s.W + " · " + (sides > 1 ? N + " + " + N + " skrzydeł" : N + " " + wingsWord(N)) + " · szyna " + T + "T · zakładka " + lap + " mm", "middle", { size: 13 });
   g += "</svg>";
   return g;
 }
